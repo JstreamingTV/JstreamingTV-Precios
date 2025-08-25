@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tabla de precios | JstreamingTV</title>
+  <meta name="description" content="Planes y servicios: elige un servicio para ver detalles y comprar por Telegram." />
+  <style>
+    :root { --maxw: 1000px; --radius: 14px; --shadow: 0 6px 22px rgba(0,0,0,.08); }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, sans-serif; background:#0f1115; color:#f5f6f8; }
+    header { padding: 28px 18px; border-bottom: 1px solid #1b1f2a; background: linear-gradient(180deg,#121520,#0f1115); }
+    header .wrap { max-width: var(--maxw); margin: 0 auto; display:flex; align-items:center; justify-content:space-between; gap:16px; }
+    .brand { font-weight: 700; letter-spacing:.2px; }
+    .brand b { color:#5ee4a6; }
+    .wrap a.cta { padding:10px 14px; background:#1a73e8; color:#fff; text-decoration:none; border-radius:10px; }
+    main { max-width: var(--maxw); margin: 26px auto; padding: 0 18px 60px; }
+    h1 { margin: 8px 0 16px; font-size: clamp(22px, 2.8vw, 30px); }
+    p.lead { margin: 0 0 24px; color:#aeb3bd; }
+    .grid { display:grid; grid-template-columns: repeat(auto-fit,minmax(260px,1fr)); gap:16px; }
+    .card { background:#121725; border:1px solid #1c2335; border-radius: var(--radius); padding:18px; box-shadow: var(--shadow); display:flex; flex-direction:column; gap:12px; }
+    .price { font-size: 24px; font-weight: 800; }
+    .per { font-weight: 500; color:#9aa3b2; font-size: 13px; margin-left:4px; }
+    ul { margin: 0; padding-left: 18px; color:#c4c9d4; }
+    .btn-row { margin-top:auto; display:flex; gap:8px; }
+    button, .btn { border:0; padding:10px 12px; border-radius:10px; cursor:pointer; font-weight:600; }
+    .btn-outline { background:transparent; border:1px solid #2a3450; color:#e3e7ef; }
+    .btn-primary { background:#5ee4a6; color:#0b0e14; }
+    .badge { display:inline-block; font-size:12px; padding:4px 8px; border-radius:999px; background:#1f2a44; color:#cfe4ff; }
+    footer { text-align:center; color:#7f8a99; padding:20px; border-top:1px solid #1b1f2a; }
+    dialog { border:1px solid #1c2335; border-radius:18px; padding:0; max-width:min(720px,92vw); background:#0f1422; color:#e9eef7; box-shadow:0 30px 90px rgba(0,0,0,.45); }
+    dialog::backdrop { background: rgba(0,0,0,.55); }
+    .modal-head { padding:16px 18px; border-bottom:1px solid #1c2335; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .modal-body { padding:18px; }
+    .modal-title { font-weight:700; font-size:18px; }
+    .close { background:transparent; border:0; color:#aeb3bd; font-size:22px; cursor:pointer; line-height:1; }
+    .row { display:grid; grid-template-columns:1.2fr .8fr; gap:16px; }
+    @media (max-width:720px){ .row { grid-template-columns:1fr; } }
+    .muted { color:#9aa3b2; }
+    .field { display:flex; flex-direction:column; gap:6px; margin:10px 0; }
+    input[type="number"], select { background:#0c111d; color:#e9eef7; border:1px solid #25304a; border-radius:10px; padding:10px; }
+    .hr { height:1px; background:#1c2335; margin:16px 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="brand">JstreamingTV <b>Ofertas</b></div>
+      <a class="cta" id="ctaContactHeader" href="#" rel="noopener">Hablar por Telegram</a>
+    </div>
+  </header>
+
+  <main>
+    <h1>Elige tu plan</h1>
+    <p class="lead">Haz clic en un servicio para ver los detalles y comprar por Telegram.</p>
+    <div class="grid" id="cards"></div>
+  </main>
+
+  <footer>
+    © <span id="y"></span> JstreamingTV · Atención por Telegram
+  </footer>
+
+  <!-- Modal Detalle -->
+  <dialog id="modal">
+    <div class="modal-head">
+      <div class="modal-title" id="mTitle">Detalle del servicio</div>
+      <button class="close" aria-label="Cerrar" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="row">
+        <div>
+          <div class="badge" id="mBadge">Popular</div>
+          <h2 id="mName" style="margin:10px 0 6px;"></h2>
+          <div class="price" id="mPrice"></div>
+          <div class="muted" id="mBilling"></div>
+          <div class="hr"></div>
+          <div id="mDesc"></div>
+          <div class="hr"></div>
+          <ul id="mFeatures"></ul>
+        </div>
+        <div>
+          <form onsubmit="event.preventDefault(); buyService();" id="buyForm">
+            <div class="field">
+              <label>Cantidad (perfiles/licencias)</label>
+              <input type="number" min="1" value="1" id="qty" />
+            </div>
+            <div class="field">
+              <label>Duración</label>
+              <select id="duration"></select>
+            </div>
+            <div class="field">
+              <label class="muted">Total estimado</label>
+              <div id="mTotal" style="font-weight:800;font-size:20px;">—</div>
+            </div>
+            <div class="btn-row" style="margin-top:10px;">
+              <button type="button" class="btn btn-outline" onclick="closeModal()">Seguir mirando</button>
+              <button type="submit" class="btn btn-primary">Comprar por Telegram</button>
+            </div>
+            <p class="muted" style="font-size:12px;margin-top:8px;">Se abrirá tu Telegram con un mensaje prellenado.</p>
+          </form>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    // ====== CONFIGURA AQUÍ ======
+    const TELEGRAM_USER = "Jstreaming_tv"; // <-- tu usuario sin @
+    const MONEDA = "$";                    // "$" mostrado, currency USD para Intl
+
+    // Deja precioMes en null si quieres mostrar "Consultar precio".
+    const SERVICIOS = [
+      {
+        id: "netflix-compartida",
+        nombre: "Netflix Premium (Cuenta Compartida)",
+        precioMes: null, // <-- Pon número si quieres calcular total, ej: 3.50
+        badge: "Top ventas",
+        billing: "Perfil individual en cuenta compartida",
+        descripcion: "Acceso a Netflix Premium en modalidad compartida. Uso personal en un perfil.",
+        features: [
+          "Resolución hasta 4K (según disponibilidad)",
+          "Perfil individual",
+          "Renovación 1–12 meses",
+          "Soporte por Telegram"
+        ],
+        duraciones: [1,3,6,12]
+      },
+      {
+        id: "netflix-privada",
+        nombre: "Netflix Premium (Cuenta Privada)",
+        precioMes: null,
+        badge: "Exclusivo",
+        billing: "Cuenta privada para un hogar",
+        descripcion: "Cuenta Netflix Premium para uso privado, no compartida.",
+        features: [
+          "Uso doméstico privado",
+          "4K cuando aplique",
+          "Renovación 1–12 meses",
+          "Soporte prioritario"
+        ],
+        duraciones: [1,3,6,12]
+      },
+      {
+        id: "prime-video",
+        nombre: "Amazon Prime Video",
+        precioMes: null,
+        badge: "Ahorro",
+        billing: "Perfil/usuario según oferta",
+        descripcion: "Acceso a Prime Video para uso personal.",
+        features: [
+          "HD/Full HD",
+          "Renovación flexible",
+          "Soporte por Telegram"
+        ],
+        duraciones: [1,3,6,12]
+      },
+      {
+        id: "disney-standard-ads",
+        nombre: "Disney Plus Standard (Con anuncios)",
+        precioMes: null,
+        badge: "Económico",
+        billing: "Perfil/usuario según oferta",
+        descripcion: "Plan con publicidad (según disponibilidad regional del plan).",
+        features: [
+          "HD (hasta 1080p)",
+          "Con anuncios",
+          "Renovación 1–12 meses"
+        ],
+        duraciones: [1,3,6,12]
+      },
+      {
+        id: "disney-premium",
+        nombre: "Disney Plus Premium",
+        precioMes: null,
+        badge: "Premium",
+        billing: "Perfil/usuario según oferta",
+        descripcion: "Plan Premium de Disney+ (según disponibilidad regional).",
+        features: [
+          "4K HDR cuando aplique",
+          "Sin anuncios",
+          "Descargas en dispositivos"
+        ],
+        duraciones: [1,3,6,12]
+      },
+      {
+        id: "spotify-personal",
+        nombre: "Spotify (Correo personal)",
+        precioMes: null,
+        badge: "Música",
+        billing: "Activación con tu correo",
+        descripcion: "Planes de 1 a 12 meses usando tu correo personal.",
+        features: [
+          "Cuenta en tu email",
+          "Duración personalizable (1–12 meses)",
+          "Soporte por Telegram"
+        ],
+        duraciones: [1,2,3,4,5,6,7,8,9,10,11,12]
+      }
+    ];
+    // ============================
+
+    const cardsEl = document.getElementById("cards");
+    const modal = document.getElementById("modal");
+    const yEl = document.getElementById("y");
+    yEl.textContent = new Date().getFullYear();
+
+    let servicioActual = null;
+
+    function intlCurrencyCode(){
+      if (MONEDA === "$") return "USD";
+      if (MONEDA === "€") return "EUR";
+      if (MONEDA.toLowerCase() === "bs" || MONEDA === "Bs") return "BOB";
+      return "USD";
+    }
+    function formatoPrecio(n){
+      if (n == null || isNaN(n)) return "Consultar precio";
+      try { return new Intl.NumberFormat('es-ES', { style:"currency", currency: intlCurrencyCode() }).format(n); }
+      catch { return `${MONEDA}${n.toFixed(2)}`; }
+    }
+
+    // Render tarjetas
+    SERVICIOS.forEach(s => {
+      const card = document.createElement("article");
+      card.className = "card";
+      const priceHtml = s.precioMes == null ? `<span class="price">Consultar precio</span>` :
+        `<div class="price">${formatoPrecio(s.precioMes)}<span class="per">/mes</span></div>`;
+      card.innerHTML = `
+        <div>
+          <span class="badge">${s.badge || "Servicio"}</span>
+          <h3 style="margin:10px 0 6px;">${s.nombre}</h3>
+          ${priceHtml}
+          <div class="muted">${s.billing || ""}</div>
+        </div>
+        <ul>${(s.features||[]).slice(0,3).map(f=>`<li>${f}</li>`).join("")}</ul>
+        <div class="btn-row">
+          <button class="btn btn-outline" onclick='verDetalle("${s.id}")'>Ver detalles</button>
+          <button class="btn btn-primary" onclick='comprarRapido("${s.id}")'>Comprar</button>
+        </div>
+      `;
+      cardsEl.appendChild(card);
+    });
+
+    function verDetalle(id){
+      const s = SERVICIOS.find(x=>x.id===id);
+      if(!s) return;
+      servicioActual = s;
+      document.getElementById("mTitle").textContent = "Detalle del servicio";
+      document.getElementById("mBadge").textContent = s.badge || "Servicio";
+      document.getElementById("mName").textContent = s.nombre;
+      document.getElementById("mPrice").innerHTML = s.precioMes == null
+        ? `Consultar precio`
+        : `${formatoPrecio(s.precioMes)} <span class="per">/ mes</span>`;
+      document.getElementById("mBilling").textContent = s.billing || "";
+      document.getElementById("mDesc").textContent = s.descripcion || "";
+      document.getElementById("mFeatures").innerHTML = (s.features||[]).map(f=>`<li>${f}</li>`).join("");
+
+      // Duraciones dinámicas (por servicio)
+      const durationSel = document.getElementById("duration");
+      durationSel.innerHTML = "";
+      (s.duraciones || [1,3,6,12]).forEach(m=>{
+        const opt = document.createElement("option");
+        opt.value = String(m);
+        opt.textContent = `${m} ${m===1?'mes':'meses'}`;
+        durationSel.appendChild(opt);
+      });
+
+      document.getElementById("qty").value = 1;
+      durationSel.value = String((s.duraciones||[1])[0]);
+      actualizarTotal();
+      modal.showModal();
+    }
+
+    function closeModal(){ modal.close(); }
+
+    function actualizarTotal(){
+      if(!servicioActual) return;
+      const q = Number(document.getElementById("qty").value || 1);
+      const m = Number(document.getElementById("duration").value || 1);
+      if (servicioActual.precioMes == null) {
+        document.getElementById("mTotal").textContent = "—";
+        return;
+      }
+      const total = servicioActual.precioMes * q * m;
+      document.getElementById("mTotal").textContent = formatoPrecio(total);
+    }
+    document.getElementById("qty").addEventListener("input", actualizarTotal);
+    document.getElementById("duration").addEventListener("change", actualizarTotal);
+
+    function esc(str){ return encodeURIComponent(str); }
+
+    // Comprar desde modal
+    function buyService(){
+      if(!servicioActual) return;
+      const q = Number(document.getElementById("qty").value || 1);
+      const m = Number(document.getElementById("duration").value || 1);
+      const total = (servicioActual.precioMes == null) ? null : (servicioActual.precioMes * q * m);
+      const totalTxt = total == null ? "A consultar" : `${formatoPrecio(total)}`;
+
+      const msg =
+        `Hola, quiero comprar: ${servicioActual.nombre}%0A` +
+        `Cantidad: ${q}%0A` +
+        `Duración: ${m} ${m===1?'mes':'meses'}%0A` +
+        `Total estimado: ${totalTxt}%0A` +
+        `Origen: landing`;
+      const url = `https://t.me/${esc(TELEGRAM_USER)}?text=${msg}`;
+      window.location.href = url;
+    }
+
+    // Comprar rápido
+    function comprarRapido(id){
+      const s = SERVICIOS.find(x=>x.id===id);
+      if(!s) return;
+      const msg = `Hola, me interesa: ${s.nombre}%0A` +
+                  `Plan: ${s.duraciones ? (s.duraciones[0] + (s.duraciones[0]===1?' mes':' meses')) : '1 mes'}%0A` +
+                  `Cantidad: 1%0A` +
+                  `Origen: landing (botón Comprar)`;
+      const url = `https://t.me/${encodeURIComponent(TELEGRAM_USER)}?text=${msg}`;
+      window.location.href = url;
+    }
+
+    // CTA del header
+    document.getElementById("ctaContactHeader").addEventListener("click", (e)=>{
+      e.preventDefault();
+      const url = `https://t.me/${encodeURIComponent(TELEGRAM_USER)}?text=Hola,%20vengo%20de%20la%20landing.%20Quiero%20info%20sobre%20los%20planes.`;
+      window.location.href = url;
+    });
+
+    // Soporta ?service=ID para abrir detalle directo
+    const params = new URLSearchParams(window.location.search);
+    const pre = params.get("service");
+    if(pre){ setTimeout(()=>verDetalle(pre), 200); }
+  </script>
+</body>
+</html>
